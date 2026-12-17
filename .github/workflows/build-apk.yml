@@ -1,0 +1,64 @@
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "src/**"
+      - "public/**"
+      - "android/**"
+      - "package.json"
+      - "package-lock.json"
+      - "capacitor.config.ts"
+      - ".github/workflows/build-apk.yml"
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK 37
+        run: |
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager "platforms;android-37" "build-tools;37.0.0" "platform-tools"
+
+      - name: Generate icons (PNGs are not committed)
+        run: |
+          pip install Pillow
+          python3 scripts/generate-icons.py
+
+      - name: Install dependencies and sync Capacitor
+        run: |
+          npm ci
+          npm run android:sync
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.8.2"
+
+      - name: Build debug APK
+        working-directory: android
+        run: gradle assembleDebug --no-daemon --max-workers=2 --console=plain
+
+      - name: Rename APK
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk mercureal-data-saver.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mercureal-data-saver-apk
+          path: mercureal-data-saver.apk
+          retention-days: 30
