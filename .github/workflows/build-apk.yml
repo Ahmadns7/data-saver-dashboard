@@ -7,10 +7,10 @@ on:
     paths:
       - "src/**"
       - "public/**"
-      - "android/**"
+      - "native-android/**"
+      - "scripts/generate-icons.py"
       - "package.json"
       - "package-lock.json"
-      - "capacitor.config.ts"
       - ".github/workflows/build-apk.yml"
 
 jobs:
@@ -40,21 +40,48 @@ jobs:
           pip install Pillow
           python3 scripts/generate-icons.py
 
-      - name: Install dependencies and sync Capacitor
+      - name: Install dependencies and build web app
         run: |
           npm ci
-          npm run android:sync
+          npm run build
+
+      # Native WebView wrapper (minSdk 21 / Android 5.0+), replacing the
+      # Capacitor build (minSdk 26). The Capacitor project in android/ is
+      # kept for reference only and is no longer built by CI.
+      - name: Bundle web app and generated icons into native wrapper
+        run: |
+          rm -rf native-android/app/src/main/assets/www
+          mkdir -p native-android/app/src/main/assets
+          cp -r dist native-android/app/src/main/assets/www
+          # Reuse the generated launcher PNGs + splash screens.
+          for d in android/app/src/main/res/mipmap-*; do
+            name="$(basename "$d")"
+            mkdir -p "native-android/app/src/main/res/$name"
+            cp "$d"/*.png "native-android/app/src/main/res/$name/" 2>/dev/null || true
+          done
+          for d in android/app/src/main/res/drawable-port-* android/app/src/main/res/drawable-land-*; do
+            name="$(basename "$d")"
+            mkdir -p "native-android/app/src/main/res/$name"
+            cp "$d"/splash.png "native-android/app/src/main/res/$name/" 2>/dev/null || true
+          done
+          ls native-android/app/src/main/assets/www
 
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "9.8.2"
 
-      - name: Build debug APK
-        working-directory: android
+      - name: Build debug APK (native wrapper, Android 5.0+)
+        working-directory: native-android
         run: gradle assembleDebug --no-daemon --max-workers=2 --console=plain
 
       - name: Rename APK
-        run: cp android/app/build/outputs/apk/debug/app-debug.apk mercureal-data-saver.apk
+        run: cp native-android/app/build/outputs/apk/debug/app-debug.apk mercureal-data-saver.apk
+
+      - name: Verify APK (package, min/target SDK, permissions)
+        run: |
+          AAPT="$ANDROID_HOME/build-tools/36.0.0/aapt"
+          "$AAPT" dump badging mercureal-data-saver.apk | grep -E "^(package|sdkVersion|targetSdkVersion|uses-permission|application-label):" || true
+          ls -lh mercureal-data-saver.apk
 
       - uses: actions/upload-artifact@v4
         with:
