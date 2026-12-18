@@ -36,8 +36,7 @@ def main():
 
     for dens, s in {"mdpi": 48, "hdpi": 72, "xhdpi": 96, "xxhdpi": 144, "xxxhdpi": 192}.items():
         d = os.path.join(ROOT, "android", "app", "src", "main", "res", f"mipmap-{dens}")
-        if not os.path.isdir(d):
-            continue
+        os.makedirs(d, exist_ok=True)
         base.resize((s, s), Image.LANCZOS).save(os.path.join(d, "ic_launcher.png"))
         im = base.resize((s, s), Image.LANCZOS).convert("RGBA")
         mask = Image.new("L", (s, s), 0)
@@ -53,15 +52,17 @@ def main():
         fg.save(os.path.join(d, "ic_launcher_foreground.png"))
 
     res = os.path.join(ROOT, "android", "app", "src", "main", "res")
-    for root, _dirs, files in os.walk(res):
-        for f in files:
-            if f == "splash.png":
-                p = os.path.join(root, f)
-                w, h = Image.open(p).size
-                im = Image.new("RGB", (w, h), (2, 6, 23))
-                icon = base.resize((min(w, h) // 3,) * 2, Image.LANCZOS)
-                im.paste(icon, ((w - icon.width) // 2, (h - icon.height) // 2))
-                im.save(p)
+    splashes = {"drawable": (480, 800)}
+    for dens, (w, h) in {"mdpi": (320, 480), "hdpi": (480, 800), "xhdpi": (720, 1280), "xxhdpi": (960, 1600), "xxxhdpi": (1280, 1920)}.items():
+        splashes[f"drawable-port-{dens}"] = (w, h)
+        splashes[f"drawable-land-{dens}"] = (h, w)
+    for folder, (w, h) in splashes.items():
+        d = os.path.join(res, folder)
+        os.makedirs(d, exist_ok=True)
+        im = Image.new("RGB", (w, h), (2, 6, 23))
+        icon = base.resize((min(w, h) // 3,) * 2, Image.LANCZOS)
+        im.paste(icon, ((w - icon.width) // 2, (h - icon.height) // 2))
+        im.save(os.path.join(d, "splash.png"))
     print("icons + splash generated")
 
 
