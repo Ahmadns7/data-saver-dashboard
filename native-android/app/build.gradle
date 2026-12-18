@@ -1,0 +1,43 @@
+apply plugin: 'com.android.application'
+
+android {
+    namespace = 'tc.gt.mercurealdatasaver.app'
+    compileSdk = 36
+
+    defaultConfig {
+        applicationId = 'tc.gt.mercurealdatasaver.app'
+        // Android 5.0 (API 21): as old as is feasible for a WebView app.
+        // Universal APK: no native code, no ABI splits, no density splits.
+        minSdk = 21
+        targetSdk = 36
+        versionCode = 2
+        versionName = '2.0.0'
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled = false
+            shrinkResources = false
+        }
+        debug {
+            minifyEnabled = false
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    lint {
+        abortOnError = false
+    }
+
+    packaging {
+        resources {
+            excludes += ['META-INF/DEPENDENCIES', 'META-INF/LICENSE', 'META-INF/NOTICE']
+        }
+    }
+}
+
+// Intentionally no dependencies: framework WebView only.
