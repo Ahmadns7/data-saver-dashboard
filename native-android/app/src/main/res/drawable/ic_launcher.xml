@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Vector launcher icon (API 21+): teal rounded square + white droplet,
+     matching scripts/generate-icons.py. CI also copies generated PNG
+     mipmaps + adaptive icon for newer launchers. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#022024"
+        android:pathData="M0,0h108v108h-108z" />
+    <path
+        android:fillColor="#0D9488"
+        android:pathData="M22,6h64a16,16 0 0 1 16,16v64a16,16 0 0 1 -16,16h-64a16,16 0 0 1 -16,-16v-64a16,16 0 0 1 16,-16z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M54,22c7,11 18,24 18,36a18,18 0 1 1 -36,0c0,-12 11,-25 18,-36z" />
+    <path
+        android:fillColor="#0D9488"
+        android:pathData="M54,52c3.5,5.5 8,11 8,16a8,8 0 1 1 -16,0c0,-5 4.5,-10.5 8,-16z" />
+</vector>

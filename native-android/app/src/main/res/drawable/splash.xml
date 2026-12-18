@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Fallback splash for API 21-22 / local builds without generated PNGs.
+     In CI, drawable-port-*/drawable-land-* splash.png resources are more
+     specific and take precedence on phones/tablets. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/splash_background" />
+</layer-list>
