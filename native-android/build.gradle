@@ -1,0 +1,23 @@
+// Top-level build file. No AndroidX / no third-party dependencies:
+// the native wrapper is plain Android framework + WebView so it can
+// run on Android 5.0 (API 21) and up.
+buildscript {
+    repositories {
+        google()
+        mavenCentral()
+    }
+    dependencies {
+        classpath 'com.android.tools.build:gradle:9.4.1'
+    }
+}
+
+allprojects {
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+
+tasks.register('clean', Delete) {
+    delete rootProject.layout.buildDirectory
+}
