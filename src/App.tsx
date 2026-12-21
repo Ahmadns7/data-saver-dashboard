@@ -187,15 +187,28 @@ export default function App() {
     a.href = URL.createObjectURL(new Blob([content], { type })); a.download = name; a.click()
     setTimeout(() => URL.revokeObjectURL(a.href), 4000)
   }
-  const exportCsv = () => download('mercureal-data-saver.csv', 'date,app,mb\n' + entries.map((e) => `${e.date},"${e.app.replaceAll('"', '""')}",${e.mb}`).join('\n'), 'text/csv')
+  const exportCsv = () => download('mercureal-data-saver.csv', 'date,app,mb\n' + entries.map((e) => {
+    // Neutralise spreadsheet formula injection (=, +, -, @ at cell start) in app names.
+    const app = /^[=+\-@\t\r]/.test(e.app) ? "'" + e.app : e.app
+    return `${e.date},"${app.replaceAll('"', '""')}",${Number(e.mb) || 0}`
+  }).join('\n'), 'text/csv')
   const exportJson = () => download('mercureal-data-saver-backup.json', JSON.stringify({ entries, budgetGB, cycleDay }, null, 2), 'application/json')
   const importJson = async (f: File | undefined) => {
     if (!f) return
     try {
       const data = JSON.parse(await f.text())
-      if (Array.isArray(data.entries)) setEntries(data.entries)
-      if (data.budgetGB) setBudgetGB(data.budgetGB)
-      if (data.cycleDay) setCycleDay(data.cycleDay)
+      if (Array.isArray(data.entries)) {
+        // Rebuild entries field-by-field: imported JSON is untrusted.
+        setEntries(data.entries.slice(0, 5000).flatMap((e: unknown) => {
+          if (!e || typeof e !== 'object') return []
+          const x = e as Record<string, unknown>
+          const mb = typeof x.mb === 'number' && Number.isFinite(x.mb) ? Math.min(Math.max(x.mb, 0), 1e7) : NaN
+          if (typeof x.app !== 'string' || typeof x.date !== 'string' || Number.isNaN(mb)) return []
+          return [{ id: typeof x.id === 'string' ? x.id.slice(0, 64) : uid(), date: x.date.slice(0, 32), app: x.app.slice(0, 120), mb, sample: x.sample === true }]
+        }))
+      }
+      if (typeof data.budgetGB === 'number' && Number.isFinite(data.budgetGB)) setBudgetGB(Math.min(Math.max(data.budgetGB, 0), 100000))
+      if (typeof data.cycleDay === 'number' && Number.isFinite(data.cycleDay)) setCycleDay(Math.min(Math.max(Math.round(data.cycleDay), 1), 31))
     } catch { /* invalid file ignored */ }
   }
 
